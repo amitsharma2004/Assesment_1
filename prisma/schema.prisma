@@ -1,0 +1,39 @@
+// Prisma Schema - Task Management Application
+// Provider: SQLite (drop-in compatible with PostgreSQL by changing provider + DATABASE_URL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tasks        Task[]
+
+  @@index([email])
+}
+
+model Task {
+  id               String   @id @default(cuid())
+  title            String
+  description      String   @default("")
+  // AES-encrypted version of the description for sensitive storage
+  encryptedPayload String?
+  status           String   @default("pending") // pending | in-progress | completed
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+  @@index([userId, status])
+  @@index([userId, title])
+}
